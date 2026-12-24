@@ -276,7 +276,7 @@ function render(){
       <div class="acts"><span class="amt">${fmt(e.amount)}</span>
       <button class="small" data-a="edit">Düzenle</button><button class="small" data-a="del">Sil</button></div>`);
     row.querySelector('[data-a="edit"]').onclick = () => startEdit(e.id);
-    row.querySelector('[data-a="del"]').onclick = () => removeExpense(e.id);
+    row.querySelector('[data-a="del"]').onclick = () => { if(confirm("Bu harcama silinsin mi?")) removeExpense(e.id); };
     el.appendChild(row);
   });
 
