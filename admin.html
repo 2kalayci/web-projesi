@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yönetim Paneli · Ortak Gider Takipçisi</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1ee; --surface:#fbfcfb; --ink:#16231f; --muted:#5d6b66;
+  --line:#cfd8d3; --accent:#0f6b57; --accent-ink:#ffffff;
+  --plus:#0f6b57; --minus:#b3402a;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#101815; --surface:#17211d; --ink:#e7efeb; --muted:#93a39c;
+    --line:#2b3a34; --accent:#4cc3a3; --accent-ink:#0b1713; --plus:#4cc3a3; --minus:#ef8d77;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:960px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:2.2rem;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 28px;max-width:56ch}
+h2{font-size:1.1rem;margin:0 0 12px;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.full{grid-column:1/-1}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;
+  background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);
+  background:transparent;color:var(--ink);padding:8px 12px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);margin-top:14px;font-weight:600}
+button.small{padding:4px 9px;font-size:.82rem}
+.row{display:flex;gap:8px}
+.row input{flex:1}
+.row button{white-space:nowrap}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:10px 0;border-top:1px dashed var(--line)}
+li:first-child{border-top:0}
+.meta{color:var(--muted);font-size:.85rem}
+.amt{font-weight:600;white-space:nowrap}
+.acts{display:flex;gap:6px}
+.pos{color:var(--plus)} .neg{color:var(--minus)}
+.empty{color:var(--muted);font-size:.92rem;margin:12px 0 0}
+.total{display:flex;justify-content:space-between;border-top:2px solid var(--ink);
+  margin-top:12px;padding-top:10px;font-weight:800}
+.msg{min-height:1.2em;font-size:.88rem;color:var(--minus);margin:8px 0 0}
+.pay{font-size:1.02rem}
+.pay b{font-weight:800}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.tools .wide{grid-column:1/-1}
+@media(max-width:720px){.tools{grid-template-columns:1fr}}
+footer{margin-top:28px;color:var(--muted);font-size:.85rem}
+
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+nav{background:var(--surface);border-right:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:10px}
+nav a{color:var(--accent)}
+main{padding:24px;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:24px}
+.cards b{display:block;font-size:1.6rem}
+.table{overflow-x:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line)}
+form{max-width:480px}
+[hidden]{display:none!important}
+@media(max-width:720px){.layout{grid-template-columns:1fr;align-content:start}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav>
+    <h2>Yönetim</h2>
+    <button data-go="dash">Dashboard</button>
+    <button data-go="records">Kayıtlar</button>
+    <button data-go="formView">Yeni harcama ekle</button>
+    <a href="index.html">← Ana siteye dön</a>
+  </nav>
+  <main>
+    <p id="msg" role="status"></p>
+    <section id="dash">
+      <h1>Dashboard</h1>
+      <div class="cards" id="stats"></div>
+      <h2>Son eklenen kayıtlar</h2>
+      <ul id="recent"></ul>
+    </section>
+    <section id="records" hidden>
+      <h1>Kayıtlar</h1>
+      <input id="search" type="search" placeholder="ID, açıklama, kişi veya kategori ara" aria-label="Ara">
+      <div class="table"><table>
+        <thead><tr><th>ID</th><th>Açıklama</th><th>Tutar</th><th>Ödeyen</th><th>Kategori</th><th>Tarih</th><th>Not</th><th>İşlem</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </section>
+    <section id="formView" hidden>
+      <h1 id="title"></h1>
+      <form id="form">
+        <label>Açıklama *<input name="desc" maxlength="60" required></label>
+        <label>Tutar (TL) *<input name="amount" type="number" min="0.01" step="0.01" required></label>
+        <label>Kim ödedi? *<select name="payer" required></select></label>
+        <label>Kategori *<select name="category" required><option value="">Seç</option><option>Market</option><option>Fatura</option><option>Yemek</option><option>Ulaşım</option><option>Diğer</option></select></label>
+        <label>Tarih *<input name="date" type="date" required></label>
+        <label>Not<input name="note" maxlength="100"></label>
+        <button class="primary">Kaydet</button>
+        <button type="button" data-go="records">Vazgeç</button>
+      </form>
+    </section>
+  </main>
+</div>
+<script>
+const KEY = "webb-ortak-gider";  /* ana siteyle aynı anahtar: veriler ortak */
+const $ = id => document.getElementById(id);
+const form = $("form");
+let editingId = null;
+
+function read(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && Array.isArray(s.people) && Array.isArray(s.expenses)) return s;
+  }catch(e){}
+  return { people: [], expenses: [], nextId: 1 };
+}
+function write(s){
+  try{ localStorage.setItem(KEY, JSON.stringify(s)); return true; }
+  catch(e){ $("msg").textContent = "Kayıt saklanamadı."; return false; }
+}
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fmt = n => n.toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2}) + " TL";
+const nameOf = (s,id) => (s.people.find(p => p.id === id) || {name:"?"}).name;
+
+function show(view){ ["dash","records","formView"].forEach(v => $(v).hidden = v !== view); }
+function fillPayers(){
+  const sel = form.elements.payer, keep = sel.value;
+  sel.innerHTML = '<option value="">Seç</option>' + read().people.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  sel.value = keep;
+}
+function openForm(x){
+  if(read().people.length < 2){ $("msg").textContent = "Önce ana sitede en az iki kişi ekle."; return; }
+  form.reset(); fillPayers();
+  editingId = x ? x.id : null;
+  $("title").textContent = x ? `Harcamayı düzenle (ID ${x.id})` : "Yeni harcama ekle";
+  if(x) for(const el of form.elements) if(el.name) el.value = x[el.name] ?? "";
+  show("formView");
+}
+function render(){
+  const s = read(), list = s.expenses;
+  const total = list.reduce((t,e) => t + e.amount, 0);
+  $("stats").innerHTML = [["Toplam kayıt", list.length], ["Toplam harcama", fmt(total)],
+    ["Kişi sayısı", s.people.length], ["Ortalama harcama", fmt(list.length ? total / list.length : 0)]]
+    .map(([a,b]) => `<div class="panel">${a}<b>${b}</b></div>`).join("");
+  $("recent").innerHTML = [...list].sort((a,b) => b.id - a.id).slice(0,5)
+    .map(e => `<li><span>#${e.id} ${esc(e.desc)}</span><span class="amt">${fmt(e.amount)}</span></li>`).join("") || "<li>Henüz kayıt yok.</li>";
+  const q = $("search").value.trim().toLocaleLowerCase("tr");
+  $("rows").innerHTML = list.filter(e => `${e.id} ${e.desc} ${nameOf(s,e.payer)} ${e.category ?? ""}`.toLocaleLowerCase("tr").includes(q))
+    .map(e => `<tr><td>${e.id}</td><td>${esc(e.desc)}</td><td>${fmt(e.amount)}</td><td>${esc(nameOf(s,e.payer))}</td><td>${esc(e.category)}</td><td>${esc(e.date)}</td><td>${esc(e.note)}</td>
+      <td class="acts"><button class="small" data-edit="${e.id}">Düzenle</button><button class="small" data-del="${e.id}">Sil</button></td></tr>`).join("")
+    || '<tr><td colspan="8">Kayıt bulunamadı.</td></tr>';
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if(!b) return;
+  const {go, edit, del} = b.dataset;
+  if(go){ $("msg").textContent = ""; go === "formView" ? openForm() : show(go); }
+  if(edit) openForm(read().expenses.find(e => e.id === Number(edit)));
+  if(del && confirm("Bu harcama silinsin mi?")){
+    const s = read();
+    s.expenses = s.expenses.filter(e => e.id !== Number(del));
+    if(write(s)){ $("msg").textContent = "Kayıt silindi."; render(); }
+  }
+});
+form.onsubmit = ev => {
+  ev.preventDefault();
+  const d = Object.fromEntries(new FormData(form));
+  d.desc = d.desc.trim(); d.note = d.note.trim();
+  d.amount = Number(d.amount); d.payer = Number(d.payer);
+  if(!d.desc){ $("msg").textContent = "Açıklama boş olamaz."; return; }
+  const s = read();
+  if(editingId){
+    const x = s.expenses.find(e => e.id === editingId);
+    if(!x){ $("msg").textContent = "Bu kayıt silinmiş."; return; }
+    Object.assign(x, d);
+  } else s.expenses.push({id: s.nextId++, ...d});
+  if(!write(s)) return;
+  $("msg").textContent = editingId ? "Kayıt güncellendi." : "Kayıt eklendi.";
+  $("search").value = ""; render(); show("records");
+};
+$("search").oninput = render;
+window.addEventListener("storage", () => { render(); fillPayers(); });
+window.addEventListener("pageshow", render);
+render();
+</script>
+</body>
+</html>

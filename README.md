@@ -15,6 +15,8 @@ bu da gereksiz tartışmalara yol açıyor. Bu projenin amacı ise bu problemi o
 - Kişi başı payın otomatik hesaplanması
 - Kimin kime ne kadar borcu olduğunun gösterilmesi
 - Harcama silme ve düzenleme
+- Arama, filtreleme ve sıralama
+- Yönetim paneli (admin.html): istatistikler, harcama ekleme, listeleme, güncelleme, silme
 
 * Kullanılan teknolojiler
 HTML, CSS, JavaScript
