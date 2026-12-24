@@ -62,6 +62,8 @@ footer{margin-top:28px;color:var(--muted);font-size:.85rem}
   <h1>Ortak Gider Takipçisi</h1>
   <p class="sub">Kişileri ekle, harcamaları gir. Kişi başı payı ve kimin kime ne ödemesi gerektiğini otomatik hesaplarız.</p>
 
+  <p><a href="admin.html" style="color:var(--accent)">Yönetim paneli</a></p>
+
   <div class="grid">
     <section class="panel">
       <h2>Kişiler</h2>
@@ -170,7 +172,7 @@ function saveExpense(){
     const e = state.expenses.find(x => x.id === editingId);
     if(e){ e.desc = desc; e.amount = amount; e.payer = payer; }
   } else {
-    state.expenses.push({id: state.nextId++, desc, amount, payer});
+    state.expenses.push({id: state.nextId++, desc, amount, payer, category: "Diğer", date: new Date().toLocaleDateString("sv-SE"), note: ""}); /* sv-SE: YYYY-AA-GG biçimi */
   }
   stopEdit(); msg.textContent = "";
   save(); render();
@@ -270,7 +272,7 @@ function render(){
   if(!state.expenses.length) el.innerHTML = '<p class="empty">Harcama yok. Soldaki formdan ilkini ekle.</p>';
   else if(!shown.length) el.innerHTML = '<p class="empty">Aramaya uygun harcama bulunamadı.</p>';
   shown.forEach(e => {
-    const row = li(`<div><div>${esc(e.desc)}</div><div class="meta">${esc(personName(e.payer))} ödedi</div></div>
+    const row = li(`<div><div>${esc(e.desc)}</div><div class="meta">${esc(personName(e.payer))} ödedi</div><div class="meta">${esc([e.category, e.date && e.date.split("-").reverse().join("."), e.note].filter(Boolean).join(", "))}</div></div>
       <div class="acts"><span class="amt">${fmt(e.amount)}</span>
       <button class="small" data-a="edit">Düzenle</button><button class="small" data-a="del">Sil</button></div>`);
     row.querySelector('[data-a="edit"]').onclick = () => startEdit(e.id);
@@ -309,6 +311,15 @@ $("resetAll").onclick = () => {
   if(confirm("Tüm kişiler ve harcamalar silinecek. Emin misin?")){
     state = { people: [], expenses: [], nextId: 1 }; stopEdit(); save(); render(); }
 };
+
+/* Yönetim panelindeki değişiklikleri siteye yansıt */
+function refresh(){
+  load();
+  if(editingId && !state.expenses.some(e => e.id === editingId)) stopEdit();
+  render();
+}
+window.addEventListener("storage", refresh);   /* başka sekmede değişirse */
+window.addEventListener("pageshow", refresh);  /* geri tuşuyla dönülürse */
 
 load(); render();
 </script>
